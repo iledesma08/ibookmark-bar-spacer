@@ -4,19 +4,19 @@ var SpacerCore = (() => {
   const CHUNK = 8; // ideographic spaces per spacer bookmark (~8em of blank width)
   const EM_PX = 20; // measured: one ideographic space in the bookmarks bar renders ~20px wide
   const LEGACY_SPACER_URL = "https://example.com/"; // v1.0.1 spacers (visible globe icons)
-  const SPACER_URL_PREFIX = "data:image/svg+xml;charset=utf-8,";
-  const SPACER_URL =
-    SPACER_URL_PREFIX +
-    encodeURIComponent(
-      "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='none'/></svg>"
-    );
+  const LEGACY_DATA_PREFIX = "data:image/svg+xml;charset=utf-8,"; // v1.1.0 spacers (also globes in Brave)
+  // about:blank's favicon is the blank-page glyph: on a dark bar it renders as a
+  // faint empty box (vs. the globe Brave shows for data:/example.com bookmarks).
+  const SPACER_URL = "about:blank";
 
   function isSpacer(node) {
     return (
       node &&
       node.title &&
       node.title.startsWith("\u3000") &&
-      (node.url === LEGACY_SPACER_URL || (node.url || "").startsWith(SPACER_URL_PREFIX))
+      (node.url === SPACER_URL ||
+        node.url === LEGACY_SPACER_URL ||
+        (node.url || "").startsWith(LEGACY_DATA_PREFIX))
     );
   }
 
@@ -81,5 +81,5 @@ var SpacerCore = (() => {
     return Math.max(0, Math.min(64, Math.round((width - content) / 2 / EM_PX)));
   }
 
-  return { BAR_ID, SPACER_URL, SPACER_URL_PREFIX, LEGACY_SPACER_URL, findSpacerIds, removeSpacers, applySpaces, estimateCenterSpaces };
+  return { BAR_ID, SPACER_URL, LEGACY_SPACER_URL, LEGACY_DATA_PREFIX, findSpacerIds, removeSpacers, applySpaces, estimateCenterSpaces };
 })();
