@@ -1,9 +1,24 @@
 // Core logic for Bookmark Bar Spacer (DOM-free, also loadable in Node for tests).
 var SpacerCore = (() => {
   const BAR_ID = "1"; // Bookmarks Bar root folder in Chromium
-  const SPACER_URL = "https://example.com/";
   const CHUNK = 8; // ideographic spaces per spacer bookmark (~8em of blank width)
   const EM_PX = 16; // approx width of one ideographic space at default font
+  const LEGACY_SPACER_URL = "https://example.com/"; // v1.0.1 spacers (visible globe icons)
+  const SPACER_URL_PREFIX = "data:image/svg+xml;charset=utf-8,";
+  const SPACER_URL =
+    SPACER_URL_PREFIX +
+    encodeURIComponent(
+      "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='none'/></svg>"
+    );
+
+  function isSpacer(node) {
+    return (
+      node &&
+      node.title &&
+      node.title.startsWith("\u3000") &&
+      (node.url === LEGACY_SPACER_URL || (node.url || "").startsWith(SPACER_URL_PREFIX))
+    );
+  }
 
   async function findSpacerIds(chromeApi) {
     const ids = new Set();
@@ -11,9 +26,7 @@ var SpacerCore = (() => {
     for (const id of stored.spacerIds || []) ids.add(id);
     const children = await chromeApi.bookmarks.getChildren(BAR_ID).catch(() => []);
     for (const child of children || []) {
-      if (child.url === SPACER_URL && child.title && child.title.startsWith("\u3000")) {
-        ids.add(child.id);
-      }
+      if (isSpacer(child)) ids.add(child.id);
     }
     return [...ids];
   }
@@ -41,16 +54,32 @@ var SpacerCore = (() => {
       });
       created.push(node.id);
     }
-    await chromeApi.storage.local.set({ spacerIds: created, spaces: n });
+    let width = null;
+    try {
+      const win = await chromeApi.windows.getLastFocused({ populate: false });
+      width = (win && win.width) || null;
+    } catch (e) { /* calibration is best-effort */ }
+    await chromeApi.storage.local.set({ spacerIds: created, spaces: n, width });
     return created.length;
   }
 
   async function estimateCenterSpaces(chromeApi) {
-    // getLastFocused (not getCurrent, which in a popup returns the popup itself)
     const win = await chromeApi.windows.getLastFocused({ populate: false });
     const width = (win && win.width) || 1600;
-    return Math.max(0, Math.min(64, Math.round((width - 700) / 2 / EM_PX)));
+    const stored = await chromeApi.storage.local.get(["spaces", "width"]);
+    // Calibration: if the user already tuned spaces at a known width, delta-adjust.
+    if (typeof stored.spaces === "number" && typeof stored.width === "number" && stored.width > 0) {
+      return Math.max(0, Math.min(64, Math.round(stored.spaces + (width - stored.width) / 2 / EM_PX)));
+    }
+    // Fallback: estimate the bar's current content width from item titles.
+    const children = await chromeApi.bookmarks.getChildren(BAR_ID).catch(() => []);
+    let content = 0;
+    for (const child of children || []) {
+      if (isSpacer(child)) continue;
+      content += (child.title || "").length * 6.5 + 30; // ~icon + padding + text
+    }
+    return Math.max(0, Math.min(64, Math.round((width - content) / 2 / EM_PX)));
   }
 
-  return { BAR_ID, SPACER_URL, findSpacerIds, removeSpacers, applySpaces, estimateCenterSpaces };
+  return { BAR_ID, SPACER_URL, SPACER_URL_PREFIX, LEGACY_SPACER_URL, findSpacerIds, removeSpacers, applySpaces, estimateCenterSpaces };
 })();
