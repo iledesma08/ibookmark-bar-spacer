@@ -15,6 +15,10 @@ closed-source, so this is the same trick in ~90 lines of auditable code.
 4. Click the extension's toolbar icon, drag the slider, hit **Apply**
    (or **Auto-center** for a first estimate, then nudge).
 
+> After updating the files on disk, press the **reload** button on the
+> extension's card in `brave://extensions` — unpacked extensions don't
+> pick up changes on their own.
+
 ## How it works
 
 - Creates bookmarks at the start of the Bookmarks Bar whose titles are
