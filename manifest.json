@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bookmark Bar Spacer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Push your bookmarks bar items to the center (or right) by inserting spacer bookmarks at the start of the bar. Open source, no tracking.",
   "permissions": ["bookmarks", "storage"],
   "action": {
