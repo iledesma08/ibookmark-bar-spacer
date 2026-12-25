@@ -1,7 +1,9 @@
 // Core logic for Bookmark Bar Spacer (DOM-free, also loadable in Node for tests).
 var SpacerCore = (() => {
   const BAR_ID = "1"; // Bookmarks Bar root folder in Chromium
-  const CHUNK = 13; // ideographic spaces per spacer bookmark (fewer items = fewer favicon slots showing)
+  // 8 stays safely under Chromium's per-item width cap (~140px in the bookmarks bar);
+  // larger chunks truncate and the offset stops growing linearly with the slider.
+  const CHUNK = 8;
   const EM_PX = 20; // measured: one ideographic space in the bookmarks bar renders ~20px wide
   const LEGACY_SPACER_URL = "https://example.com/"; // v1.0.1 spacers (visible globe icons)
   const LEGACY_DATA_PREFIX = "data:image/svg+xml;charset=utf-8,"; // v1.1.0 spacers (also globes in Brave)
